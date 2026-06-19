@@ -1,0 +1,18 @@
+{
+  "services": [
+    {
+      "name": "poc-spring-support-api",
+      "url": "http://localhost:18084/api/v1/support/resolve",
+      "method": "GET",
+      "expected_status": 405,
+      "timeout_seconds": 4
+    },
+    {
+      "name": "ticket-dashboard",
+      "url": "http://localhost:19000/api/tickets",
+      "method": "GET",
+      "expected_status": 200,
+      "timeout_seconds": 4
+    }
+  ]
+}

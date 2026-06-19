@@ -1,0 +1,111 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────
+# PARIVESH AI Support Platform — Run everything with one command:
+#   docker compose up -d
+#
+# Optional: copy poc/.env.example → .env and set GOOGLE_API_KEY
+# ─────────────────────────────────────────────────────────────────────
+
+networks:
+  parivesh-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+
+services:
+
+  # ── DATABASE ────────────────────────────────────────────────
+
+  poc-mongo:
+    image: mongo:7.0
+    container_name: parivesh-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./poc/db/mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - parivesh-net
+
+  poc-postgres:
+    image: pgvector/pgvector:pg16
+    container_name: parivesh-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-parivesh_poc}
+      POSTGRES_USER: ${POSTGRES_USER:-parivesh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parivesh_pwd}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./poc/db/init/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./poc/db/init/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-parivesh}", "-d", "${POSTGRES_DB:-parivesh_poc}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks:
+      - parivesh-net
+
+  # ── PYTHON AI AGENT ─────────────────────────────────────────
+
+  poc-fastapi-agent:
+    build:
+      context: ./poc/ai_agent_fastapi
+      dockerfile: Dockerfile
+    container_name: parivesh-ai-agent
+    ports:
+      - "8100:8100"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-parivesh}:${POSTGRES_PASSWORD:-parivesh_pwd}@poc-postgres:5432/${POSTGRES_DB:-parivesh_poc}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      OPENROUTER_HTTP_REFERER: ${OPENROUTER_HTTP_REFERER:-http://localhost:4200}
+      OPENROUTER_APP_TITLE: ${OPENROUTER_APP_TITLE:-PARIVESH AI Support}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-models/text-embedding-004}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      poc-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - parivesh-net
+
+  # ── SPRING BOOT SUPPORT API ─────────────────────────────────
+
+  poc-spring-api:
+    build:
+      context: ./poc/spring_support_api
+      dockerfile: Dockerfile
+    container_name: parivesh-spring-api
+    ports:
+      - "8085:8084"
+    environment:
+      AI_AGENT_BASE_URL: http://poc-fastapi-agent:8100
+      SERVER_PORT: 8084
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash-lite}
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN:-dev_token}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      MONGODB_URI: ${MONGODB_URI:-mongodb://poc-mongo:27017/helpdesk_ai}
+    depends_on:
+      poc-fastapi-agent:
+        condition: service_started
+      poc-mongo:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - parivesh-net

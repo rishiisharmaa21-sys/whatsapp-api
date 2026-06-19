@@ -1,0 +1,46 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: support-poc-api
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/helpdesk-ai}
+      auto-index-creation: true
+
+logging:
+  file:
+    name: ${SPRING_LOG_FILE:/var/log/parivesh/spring-support-api.log}
+
+ai:
+  agent:
+    base-url: ${AI_AGENT_BASE_URL:http://localhost:8100}
+
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-2.5-flash-lite}
+  enabled: ${GEMINI_ENABLED:true}
+
+whatsapp:
+  webhook:
+    verify-token: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN:local_verify_token}
+    app-secret: ${WHATSAPP_APP_SECRET:}
+  api:
+    base-url: ${WHATSAPP_API_BASE_URL:https://graph.facebook.com}
+    graph-version: ${WHATSAPP_GRAPH_VERSION:v20.0}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+
+support:
+  l1:
+    confidence-threshold: ${L1_CONFIDENCE_THRESHOLD:0.82}
+    auto-resolve-categories: ${L1_AUTO_RESOLVE_CATEGORIES:GUIDANCE,ACCESS,PROCESS}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha

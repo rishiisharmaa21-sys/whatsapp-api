@@ -1,0 +1,83 @@
+version: "3.9"
+
+services:
+  poc-mongo:
+    image: mongo:7.0
+    container_name: poc-mongo
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    volumes:
+      - ./db/mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  poc-postgres:
+    image: pgvector/pgvector:pg16
+    container_name: poc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-parivesh_poc}
+      POSTGRES_USER: ${POSTGRES_USER:-parivesh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parivesh_pwd}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db/init/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./db/init/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-parivesh}", "-d", "${POSTGRES_DB:-parivesh_poc}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  poc-fastapi-agent:
+    build:
+      context: ./ai_agent_fastapi
+      dockerfile: Dockerfile
+    container_name: poc-fastapi-agent
+    restart: unless-stopped
+    ports:
+      - "8100:8100"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-parivesh}:${POSTGRES_PASSWORD:-parivesh_pwd}@poc-postgres:5432/${POSTGRES_DB:-parivesh_poc}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      GEMINI_MODEL: gemini-2.0-flash
+      EMBEDDING_MODEL: models/text-embedding-004
+      LOG_LEVEL: INFO
+      PARIVESH_FASTAPI_LOG_FILE: /var/log/parivesh/fastapi-agent.log
+    volumes:
+      - ./logs/fastapi:/var/log/parivesh
+    depends_on:
+      poc-postgres:
+        condition: service_healthy
+
+  poc-spring-api:
+    build:
+      context: ./spring_support_api
+      dockerfile: Dockerfile
+    container_name: poc-spring-api
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    environment:
+      AI_AGENT_BASE_URL: http://poc-fastapi-agent:8100
+      SERVER_PORT: 8084
+      MONGODB_URI: ${MONGODB_URI:-mongodb://poc-mongo:27017/helpdesk_ai}
+      GEMINI_API_KEY: ${GOOGLE_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash-lite}
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN:-local_verify_token}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      SPRING_LOG_FILE: /var/log/parivesh/spring-support-api.log
+    volumes:
+      - ./logs/spring:/var/log/parivesh
+    depends_on:
+      poc-fastapi-agent:
+        condition: service_started
+      poc-mongo:
+        condition: service_healthy

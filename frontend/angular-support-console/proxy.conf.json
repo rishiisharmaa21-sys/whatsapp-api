@@ -1,0 +1,35 @@
+{
+  "/spring-api": {
+    "target": "http://127.0.0.1:8084",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "pathRewrite": {
+      "^/spring-api": ""
+    }
+  },
+  "/ai-api": {
+    "target": "http://127.0.0.1:8100",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "pathRewrite": {
+      "^/ai-api": ""
+    }
+  },
+  "/openapi.json": {
+    "target": "http://127.0.0.1:8100",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
+  "/ticket-api": {
+    "target": "http://127.0.0.1:19010",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "pathRewrite": {
+      "^/ticket-api": ""
+    }
+  }
+}

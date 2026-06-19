@@ -1,0 +1,669 @@
+openapi: 3.1.0
+info:
+  title: PARIVESH Enterprise Tool APIs
+  version: 1.0.0
+  description: |
+    Enterprise API contracts for AI-agent callable backend tools.
+    Covers proposal lookup, workflow status, authority mapping,
+    role validation, payment/notification/pdf status, ticket creation,
+    ticket closure, and escalation.
+
+servers:
+  - url: https://support.parivesh.gov.in
+    description: Production
+  - url: https://support-staging.parivesh.gov.in
+    description: Staging
+
+security:
+  - InternalApiKey: []
+  - OAuth2ClientCredentials: [tools.execute]
+
+components:
+  securitySchemes:
+    InternalApiKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Key
+    OAuth2ClientCredentials:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.parivesh.gov.in/oauth2/token
+          scopes:
+            tools.execute: Execute internal AI tool APIs
+
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+
+  schemas:
+    ApiEnvelope:
+      type: object
+      required: [success, timestamp, correlationId]
+      properties:
+        success: { type: boolean }
+        timestamp: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+        data: { type: object, nullable: true }
+        error: { $ref: '#/components/schemas/ErrorDetail', nullable: true }
+
+    ErrorDetail:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        retriable: { type: boolean, default: false }
+        details: { type: object, additionalProperties: true }
+
+    ProposalLookupResponse:
+      type: object
+      properties:
+        proposalNumber: { type: string }
+        title: { type: string }
+        status: { type: string }
+        category: { type: string }
+        module: { type: string }
+        applicantName: { type: string }
+        submittedAt: { type: string, format: date-time }
+        lastUpdatedAt: { type: string, format: date-time }
+
+    WorkflowStatusResponse:
+      type: object
+      properties:
+        proposalNumber: { type: string }
+        currentStage: { type: string }
+        pendingWith: { type: string }
+        daysInCurrentStage: { type: integer }
+        bottleneck: { type: boolean }
+        nextExpectedStage: { type: string }
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              stage: { type: string }
+              enteredAt: { type: string, format: date-time }
+              exitedAt: { type: string, format: date-time, nullable: true }
+
+    AuthorityMappingRequest:
+      type: object
+      required: [category, stateCode, sector]
+      properties:
+        category: { type: string, enum: [A, B1, B2] }
+        stateCode: { type: string, minLength: 2, maxLength: 2 }
+        sector: { type: string }
+
+    AuthorityMappingResponse:
+      type: object
+      properties:
+        authorityType: { type: string, example: SEIAA }
+        authorityName: { type: string }
+        contactEmail: { type: string, format: email }
+        contactPortal: { type: string }
+        regulations:
+          type: array
+          items: { type: string }
+
+    UserRoleValidationRequest:
+      type: object
+      required: [userId, requiredPermissions]
+      properties:
+        userId: { type: string, format: uuid }
+        requiredPermissions:
+          type: array
+          minItems: 1
+          items: { type: string }
+        context:
+          type: object
+          properties:
+            proposalNumber: { type: string }
+            module: { type: string }
+
+    UserRoleValidationResponse:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        valid: { type: boolean }
+        effectiveRoles:
+          type: array
+          items: { type: string }
+        grantedPermissions:
+          type: array
+          items: { type: string }
+        deniedPermissions:
+          type: array
+          items: { type: string }
+
+    PaymentStatusResponse:
+      type: object
+      properties:
+        proposalNumber: { type: string }
+        totalAmount: { type: number }
+        paidAmount: { type: number }
+        pendingAmount: { type: number }
+        overallStatus: { type: string, enum: [PAID, PARTIAL, PENDING, FAILED] }
+        transactions:
+          type: array
+          items:
+            type: object
+            properties:
+              transactionId: { type: string }
+              status: { type: string }
+              amount: { type: number }
+              createdAt: { type: string, format: date-time }
+
+    NotificationStatusResponse:
+      type: object
+      properties:
+        ticketId: { type: string, format: uuid }
+        totalSent: { type: integer }
+        totalDelivered: { type: integer }
+        notifications:
+          type: array
+          items:
+            type: object
+            properties:
+              channel: { type: string }
+              templateType: { type: string }
+              deliveryStatus: { type: string, enum: [QUEUED, SENT, DELIVERED, FAILED] }
+              errorReason: { type: string, nullable: true }
+              sentAt: { type: string, format: date-time }
+
+    PdfGenerationStatusResponse:
+      type: object
+      properties:
+        documentId: { type: string, format: uuid }
+        templateType: { type: string }
+        status: { type: string, enum: [QUEUED, GENERATING, COMPLETED, FAILED, EXPIRED] }
+        signedDownloadUrl: { type: string, nullable: true }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        failureReason: { type: string, nullable: true }
+
+    TicketCreationRequest:
+      type: object
+      required: [channel, title, description]
+      properties:
+        channel: { type: string, enum: [WHATSAPP, HELPDESK, EMAIL, API] }
+        title: { type: string, minLength: 10, maxLength: 500 }
+        description: { type: string, minLength: 20, maxLength: 10000 }
+        proposalNumber: { type: string }
+        priority: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW], default: MEDIUM }
+        userId: { type: string, format: uuid }
+        userType: { type: string }
+
+    TicketCreationResponse:
+      type: object
+      properties:
+        ticketId: { type: string, format: uuid }
+        ticketNumber: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    TicketClosureRequest:
+      type: object
+      required: [closedByType, closureReason]
+      properties:
+        closedByType: { type: string, enum: [AI, AGENT, SYSTEM] }
+        closureReason: { type: string }
+        resolutionSummary: { type: string }
+        resolutionMode: { type: string, enum: [AUTO, ASSISTED, HUMAN] }
+        confidenceScore: { type: number, minimum: 0, maximum: 1 }
+
+    TicketClosureResponse:
+      type: object
+      properties:
+        ticketId: { type: string, format: uuid }
+        status: { type: string, example: CLOSED }
+        closedAt: { type: string, format: date-time }
+
+    EscalationRequest:
+      type: object
+      required: [reason, targetTeam]
+      properties:
+        reason: { type: string }
+        targetTeam:
+          type: string
+          enum: [TECH_SUPPORT, FINANCE_TEAM, ADMIN_TEAM, DOMAIN_EXPERT, DATA_TEAM, SUPERVISOR]
+        confidenceScore: { type: number, minimum: 0, maximum: 1 }
+        contextBundle:
+          type: object
+          additionalProperties: true
+
+    EscalationResponse:
+      type: object
+      properties:
+        escalationId: { type: string, format: uuid }
+        ticketId: { type: string, format: uuid }
+        targetTeam: { type: string }
+        status: { type: string, enum: [PENDING, ACCEPTED, RESOLVED] }
+        escalatedAt: { type: string, format: date-time }
+
+  responses:
+    BadRequest:
+      description: Input validation failed
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiEnvelope'
+              - type: object
+                properties:
+                  error:
+                    allOf:
+                      - $ref: '#/components/schemas/ErrorDetail'
+                      - type: object
+                        properties:
+                          code: { type: string, example: VALIDATION_ERROR }
+    Unauthorized:
+      description: Missing or invalid authentication
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiEnvelope'
+              - type: object
+                properties:
+                  error:
+                    allOf:
+                      - $ref: '#/components/schemas/ErrorDetail'
+                      - type: object
+                        properties:
+                          code: { type: string, example: UNAUTHORIZED }
+    Forbidden:
+      description: Authenticated but not allowed
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiEnvelope'
+              - type: object
+                properties:
+                  error:
+                    allOf:
+                      - $ref: '#/components/schemas/ErrorDetail'
+                      - type: object
+                        properties:
+                          code: { type: string, example: FORBIDDEN }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/ApiEnvelope'
+              - type: object
+                properties:
+                  error:
+                    allOf:
+                      - $ref: '#/components/schemas/ErrorDetail'
+                      - type: object
+                        properties:
+                          code: { type: string, example: RESOURCE_NOT_FOUND }
+
+paths:
+  /api/internal/proposals/{proposalNumber}:
+    get:
+      tags: [Tools]
+      summary: Proposal Lookup
+      operationId: proposalLookup
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: proposalNumber
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Proposal found
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ProposalLookupResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+      x-security-controls:
+        - mTLS between internal services
+        - OAuth2 scope tools.execute required
+        - PII masking in response serializer
+      x-audit-log:
+        eventType: TOOL_PROPOSAL_LOOKUP
+        fields: [correlationId, proposalNumber, callerService, statusCode, latencyMs]
+
+  /api/internal/workflows/{proposalNumber}/status:
+    get:
+      tags: [Tools]
+      summary: Workflow Status
+      operationId: workflowStatus
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: proposalNumber
+          in: path
+          required: true
+          schema: { type: string }
+        - name: includeHistory
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Workflow status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkflowStatusResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+      x-security-controls:
+        - Service-to-service JWT with audience check
+        - Rate limit 120 rpm per client
+      x-audit-log:
+        eventType: TOOL_WORKFLOW_STATUS
+        fields: [correlationId, proposalNumber, includeHistory, resultCount, latencyMs]
+
+  /api/internal/authority-mappings:
+    post:
+      tags: [Tools]
+      summary: Authority Mapping
+      operationId: authorityMapping
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthorityMappingRequest' }
+      responses:
+        '200':
+          description: Authority mapping resolved
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuthorityMappingResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+      x-security-controls:
+        - Input allowlist validation for category/stateCode
+        - WAF rule for payload anomalies
+      x-audit-log:
+        eventType: TOOL_AUTHORITY_MAPPING
+        fields: [correlationId, category, stateCode, sector, mappedAuthority]
+
+  /api/internal/users/validate-role:
+    post:
+      tags: [Tools]
+      summary: User Role Validation
+      operationId: userRoleValidation
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserRoleValidationRequest' }
+      responses:
+        '200':
+          description: Role validation result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/UserRoleValidationResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+      x-security-controls:
+        - ABAC check on caller service identity
+        - Response excludes sensitive identity fields
+      x-audit-log:
+        eventType: TOOL_USER_ROLE_VALIDATION
+        fields: [correlationId, userId, requiredPermissions, valid]
+
+  /api/internal/payments/{proposalNumber}/status:
+    get:
+      tags: [Tools]
+      summary: Payment Status
+      operationId: paymentStatus
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: proposalNumber
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Payment status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PaymentStatusResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+      x-security-controls:
+        - Tokenized payment references only
+        - No PAN/bank account leakage
+      x-audit-log:
+        eventType: TOOL_PAYMENT_STATUS
+        fields: [correlationId, proposalNumber, overallStatus, transactionCount]
+
+  /api/internal/notifications/{ticketId}/status:
+    get:
+      tags: [Tools]
+      summary: Notification Status
+      operationId: notificationStatus
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: ticketId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Notification status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/NotificationStatusResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+      x-security-controls:
+        - Channel payload redaction before response
+      x-audit-log:
+        eventType: TOOL_NOTIFICATION_STATUS
+        fields: [correlationId, ticketId, totalSent, totalDelivered]
+
+  /api/internal/documents/{documentId}/status:
+    get:
+      tags: [Tools]
+      summary: PDF Generation Status
+      operationId: pdfGenerationStatus
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: PDF generation status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PdfGenerationStatusResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+      x-security-controls:
+        - Signed URL short TTL
+        - One-time download token for restricted docs
+      x-audit-log:
+        eventType: TOOL_PDF_STATUS
+        fields: [correlationId, documentId, status]
+
+  /api/v1/tickets:
+    post:
+      tags: [Tickets]
+      summary: Ticket Creation
+      operationId: createTicket
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketCreationRequest' }
+      responses:
+        '201':
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TicketCreationResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+      x-security-controls:
+        - JWT authentication for external callers
+        - Anti-automation rate limiting + CAPTCHA upstream for public channels
+      x-audit-log:
+        eventType: TICKET_CREATED
+        fields: [correlationId, ticketId, channel, proposalNumber, priority]
+
+  /api/v1/tickets/{ticketId}/close:
+    post:
+      tags: [Tickets]
+      summary: Ticket Closure
+      operationId: closeTicket
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - name: ticketId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketClosureRequest' }
+      responses:
+        '200':
+          description: Ticket closed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TicketClosureResponse' }
+        '409':
+          description: Invalid state transition
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      error:
+                        allOf:
+                          - $ref: '#/components/schemas/ErrorDetail'
+                          - type: object
+                            properties:
+                              code: { type: string, example: TICKET_STATE_CONFLICT }
+      x-security-controls:
+        - Role-based permission check CLOSE_TICKET
+        - Idempotency-Key required for retry-safe closure
+      x-audit-log:
+        eventType: TICKET_CLOSED
+        fields: [correlationId, ticketId, closedByType, resolutionMode, confidenceScore]
+
+  /api/v1/tickets/{ticketId}/escalate:
+    post:
+      tags: [Tickets]
+      summary: Ticket Escalation
+      operationId: escalateTicket
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - name: ticketId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EscalationRequest' }
+      responses:
+        '201':
+          description: Escalation created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EscalationResponse' }
+        '422':
+          description: Escalation policy rejected
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      error:
+                        allOf:
+                          - $ref: '#/components/schemas/ErrorDetail'
+                          - type: object
+                            properties:
+                              code: { type: string, example: ESCALATION_POLICY_DENIED }
+      x-security-controls:
+        - Policy-as-code check for team routing
+        - Context bundle PII redaction before persistence
+      x-audit-log:
+        eventType: TICKET_ESCALATED
+        fields: [correlationId, ticketId, targetTeam, confidenceScore, escalationId]
+
+tags:
+  - name: Tools
+    description: Internal tool APIs for AI agents
+  - name: Tickets
+    description: Ticket lifecycle APIs

@@ -1,0 +1,127 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────
+# PARIVESH AI Support Platform — Docker Compose (Production)
+# Server: whatsappwebhook.ddns.net
+#
+# Pre-requisites on the server:
+#   1. Copy .env.prod.example → .env and fill in all values
+#   2. Obtain TLS cert first (run deployment/ssl/init-ssl.sh)
+#   3. docker compose -f docker-compose.prod.yml up -d
+# ─────────────────────────────────────────────────────────────────────
+
+networks:
+  parivesh-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  certbot_www:
+  certbot_certs:
+
+services:
+
+  # ── NGINX (SSL termination + reverse proxy) ─────────────────
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: parivesh-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/nginx/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - certbot_certs:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    depends_on:
+      - poc-spring-api
+      - poc-fastapi-agent
+    restart: unless-stopped
+    networks:
+      - parivesh-net
+
+  # ── CERTBOT (auto-renew Let's Encrypt TLS cert) ─────────────
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: parivesh-certbot
+    volumes:
+      - certbot_certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    # Run once on startup then check renewal every 12 h
+    entrypoint: >
+      sh -c "trap exit TERM;
+             while :; do
+               certbot renew --webroot -w /var/www/certbot --quiet;
+               sleep 43200 & wait $${!};
+             done"
+    restart: unless-stopped
+
+  # ── DATABASE ────────────────────────────────────────────────
+
+  poc-postgres:
+    image: pgvector/pgvector:pg16
+    container_name: parivesh-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-parivesh_poc}
+      POSTGRES_USER: ${POSTGRES_USER:-parivesh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}   # required — no default in prod
+    ports:
+      - "127.0.0.1:5432:5432"                  # bind to loopback only
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./poc/db/init/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./poc/db/init/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-parivesh}", "-d", "${POSTGRES_DB:-parivesh_poc}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks:
+      - parivesh-net
+
+  # ── PYTHON AI AGENT ─────────────────────────────────────────
+
+  poc-fastapi-agent:
+    build:
+      context: ./poc/ai_agent_fastapi
+      dockerfile: Dockerfile
+    container_name: parivesh-ai-agent
+    expose:
+      - "8100"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-parivesh}:${POSTGRES_PASSWORD}@poc-postgres:5432/${POSTGRES_DB:-parivesh_poc}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-models/text-embedding-004}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      poc-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - parivesh-net
+
+  # ── SPRING BOOT SUPPORT API ─────────────────────────────────
+
+  poc-spring-api:
+    build:
+      context: ./poc/spring_support_api
+      dockerfile: Dockerfile
+    container_name: parivesh-spring-api
+    expose:
+      - "8084"
+    environment:
+      AI_AGENT_BASE_URL: http://poc-fastapi-agent:8100
+      SERVER_PORT: 8084
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID}
+      MONGODB_URI: ${MONGODB_URI:-}
+    depends_on:
+      - poc-fastapi-agent
+    restart: unless-stopped
+    networks:
+      - parivesh-net

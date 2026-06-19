@@ -1,0 +1,62 @@
+[
+  {
+    "ticket_ref": "TKT-POC-0001",
+    "ticket_text": "Unable to submit Form-1 for proposal EC/2026/12345, seeing ERR-5042 during upload.",
+    "classification": "TECHNICAL",
+    "module": "EC",
+    "issue_category": "FORM_SUBMISSION",
+    "severity": "HIGH",
+    "rca": "File validation service timed out while processing large attachment.",
+    "resolution": "Retry with file size under 10 MB and validated PDF format; service timeout issue resolved by restart."
+  },
+  {
+    "ticket_ref": "TKT-POC-0002",
+    "ticket_text": "Payment completed for FC/2026/54321 but receipt not generated in portal.",
+    "classification": "PAYMENT",
+    "module": "FC",
+    "issue_category": "RECEIPT_MISSING",
+    "severity": "MEDIUM",
+    "rca": "Asynchronous payment callback from gateway delayed and status remained pending.",
+    "resolution": "Trigger payment status sync job and regenerate receipt from transaction ledger."
+  },
+  {
+    "ticket_ref": "TKT-POC-0003",
+    "ticket_text": "Consultant cannot access CRZ module though mapped to project.",
+    "classification": "ACCESS",
+    "module": "CRZ",
+    "issue_category": "ROLE_PERMISSION",
+    "severity": "HIGH",
+    "rca": "Role mapping cache stale after permission update.",
+    "resolution": "Invalidate user-role cache and re-evaluate role mapping in access control service."
+  },
+  {
+    "ticket_ref": "TKT-POC-0004",
+    "ticket_text": "Proposal workflow stuck at SEIAA scrutiny for over 40 days.",
+    "classification": "PROCESS",
+    "module": "SEIAA",
+    "issue_category": "WORKFLOW_DELAY",
+    "severity": "MEDIUM",
+    "rca": "Pending action remained unassigned after officer transfer.",
+    "resolution": "Reassign pending task to current authority and notify applicant of updated SLA."
+  },
+  {
+    "ticket_ref": "TKT-POC-0005",
+    "ticket_text": "Wildlife clearance document upload fails intermittently with 502.",
+    "classification": "TECHNICAL",
+    "module": "WILDLIFE",
+    "issue_category": "UPLOAD_FAILURE",
+    "severity": "MEDIUM",
+    "rca": "Upload gateway had intermittent reverse proxy failures under load.",
+    "resolution": "Apply retry with backoff and route uploads to healthy node pool."
+  },
+  {
+    "ticket_ref": "TKT-POC-0006",
+    "ticket_text": "User reports duplicate debit during payment for EC proposal.",
+    "classification": "PAYMENT",
+    "module": "PAYMENT_GATEWAY",
+    "issue_category": "DOUBLE_DEBIT",
+    "severity": "CRITICAL",
+    "rca": "Gateway retried transaction after timeout while original transaction succeeded.",
+    "resolution": "Mark second transaction for refund workflow and communicate settlement timeline."
+  }
+]

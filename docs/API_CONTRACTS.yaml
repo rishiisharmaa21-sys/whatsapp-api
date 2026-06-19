@@ -1,0 +1,848 @@
+openapi: 3.1.0
+info:
+  title: PARIVESH AI Support Resolution Platform — API Contracts
+  version: 1.0.0
+  description: |
+    Complete API specification for all microservices in the PARIVESH
+    AI Support Resolution Platform.
+  contact:
+    name: PARIVESH Support Platform Team
+    email: support-platform@parivesh.gov.in
+
+servers:
+  - url: https://support.parivesh.gov.in/api/v1
+    description: Production
+  - url: https://support-staging.parivesh.gov.in/api/v1
+    description: Staging
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    InternalApiKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Key
+
+  schemas:
+
+    # ── COMMON ────────────────────────────────────────────────
+
+    ApiResponse:
+      type: object
+      required: [success, timestamp]
+      properties:
+        success:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        message:
+          type: string
+
+    PagedResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: {}
+            pagination:
+              type: object
+              properties:
+                page: { type: integer }
+                size: { type: integer }
+                totalElements: { type: integer }
+                totalPages: { type: integer }
+
+    ErrorResponse:
+      type: object
+      required: [success, errorCode, message, timestamp]
+      properties:
+        success:
+          type: boolean
+          example: false
+        errorCode:
+          type: string
+          example: TICKET_NOT_FOUND
+        message:
+          type: string
+        details:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+
+    # ── TICKET ────────────────────────────────────────────────
+
+    CreateTicketRequest:
+      type: object
+      required: [channel, title, description]
+      properties:
+        channel:
+          type: string
+          enum: [WHATSAPP, HELPDESK, EMAIL, API]
+        userPhone:
+          type: string
+          example: "+919876543210"
+          description: Required for WHATSAPP channel
+        userEmail:
+          type: string
+          format: email
+        title:
+          type: string
+          minLength: 10
+          maxLength: 500
+        description:
+          type: string
+          minLength: 20
+          maxLength: 10000
+        proposalId:
+          type: string
+          example: "EC/2026/12345"
+          pattern: '^(EC|FC|CRZ|WL)/\d{4}/\d{5}$'
+        priority:
+          type: string
+          enum: [CRITICAL, HIGH, MEDIUM, LOW]
+          default: MEDIUM
+        attachments:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [filename, base64Content, mimeType]
+            properties:
+              filename:
+                type: string
+              base64Content:
+                type: string
+                format: byte
+              mimeType:
+                type: string
+                enum: [image/png, image/jpeg, application/pdf, text/plain]
+
+    TicketResponse:
+      type: object
+      properties:
+        ticketId:
+          type: string
+          format: uuid
+        ticketNumber:
+          type: string
+          example: "TKT-2026-001234"
+        channel:
+          type: string
+        status:
+          type: string
+          enum: [OPEN, IN_PROGRESS, AI_PROCESSING, RESOLVED, ESCALATED, CLOSED, REJECTED]
+        priority:
+          type: string
+        category:
+          type: string
+        subCategory:
+          type: string
+        title:
+          type: string
+        confidenceScore:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+        resolutionMode:
+          type: string
+          enum: [AUTO, ASSISTED, HUMAN]
+        slaDueAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        estimatedResolutionTime:
+          type: string
+          description: ISO 8601 duration
+          example: "PT4H"
+        createdAt:
+          type: string
+          format: date-time
+
+    # ── AGENT RUN ────────────────────────────────────────────
+
+    ProcessTicketRequest:
+      type: object
+      required: [ticketId, ticketData]
+      properties:
+        ticketId:
+          type: string
+          format: uuid
+        ticketData:
+          type: object
+          required: [title, description, channel]
+          properties:
+            title: { type: string }
+            description: { type: string }
+            channel: { type: string }
+            userType: { type: string }
+            proposalId: { type: string }
+            userId: { type: string }
+
+    AgentRunResponse:
+      type: object
+      properties:
+        runId:
+          type: string
+          format: uuid
+        ticketId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [COMPLETED, ESCALATED, FAILED]
+        confidenceScore:
+          type: number
+          format: float
+        resolutionMode:
+          type: string
+          enum: [AUTO, ASSISTED, HUMAN]
+        resolution:
+          type: object
+          nullable: true
+          properties:
+            summary: { type: string }
+            steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  step: { type: integer }
+                  action: { type: string }
+                  result: { type: string }
+            responseMessage: { type: string }
+        toolsUsed:
+          type: array
+          items:
+            type: object
+            properties:
+              toolName: { type: string }
+              status: { type: string }
+              latencyMs: { type: integer }
+        escalationReason:
+          type: string
+          nullable: true
+        totalTokensUsed:
+          type: integer
+        completedAt:
+          type: string
+          format: date-time
+
+    # ── TOOL EXECUTION ───────────────────────────────────────
+
+    ToolExecuteRequest:
+      type: object
+      required: [toolName, parameters]
+      properties:
+        toolName:
+          type: string
+          enum:
+            - ProposalLookupTool
+            - WorkflowStatusTool
+            - AuthorityMappingTool
+            - UserRoleTool
+            - PaymentStatusTool
+            - PDFGenerationTool
+            - NotificationStatusTool
+            - LogAnalysisTool
+            - DatabaseQueryTool
+        parameters:
+          type: object
+
+    ToolExecuteResponse:
+      type: object
+      properties:
+        toolName: { type: string }
+        status:
+          type: string
+          enum: [SUCCESS, FAILED, TIMEOUT]
+        result:
+          type: object
+        errorMessage:
+          type: string
+          nullable: true
+        latencyMs: { type: integer }
+        executedAt:
+          type: string
+          format: date-time
+
+    # ── RAG RETRIEVAL ────────────────────────────────────────
+
+    RetrievalRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 5
+        docTypes:
+          type: array
+          items:
+            type: string
+            enum: [TICKET, RCA, SOP, FAQ, MANUAL, CIRCULAR]
+          default: [TICKET, RCA, SOP, FAQ]
+        topK:
+          type: integer
+          default: 5
+          minimum: 1
+          maximum: 20
+        threshold:
+          type: number
+          format: float
+          default: 0.70
+          minimum: 0
+          maximum: 1
+
+    RetrievalResponse:
+      type: object
+      properties:
+        query: { type: string }
+        chunks:
+          type: array
+          items:
+            type: object
+            properties:
+              chunkId: { type: string, format: uuid }
+              documentId: { type: string, format: uuid }
+              docType: { type: string }
+              chunkText: { type: string }
+              similarityScore:
+                type: number
+                format: float
+              documentTitle: { type: string }
+              category: { type: string }
+              metadata: { type: object }
+        retrievedAt:
+          type: string
+          format: date-time
+
+# ─────────────────────────────────────────────────────────────
+# PATHS
+# ─────────────────────────────────────────────────────────────
+
+paths:
+
+  # ── TICKET SERVICE ──────────────────────────────────────────
+
+  /tickets:
+    post:
+      summary: Create a new support ticket
+      operationId: createTicket
+      tags: [Tickets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+            examples:
+              whatsapp_ticket:
+                summary: WhatsApp ticket for proposal issue
+                value:
+                  channel: WHATSAPP
+                  userPhone: "+919876543210"
+                  title: "Unable to submit Form-1 for proposal EC/2026/12345"
+                  description: "I am getting error code ERR-5042 when trying to submit the EIA Form-1"
+                  proposalId: "EC/2026/12345"
+                  priority: HIGH
+      responses:
+        '201':
+          description: Ticket created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TicketResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+
+    get:
+      summary: List tickets with filtering
+      operationId: listTickets
+      tags: [Tickets]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [OPEN, IN_PROGRESS, AI_PROCESSING, RESOLVED, ESCALATED, CLOSED]
+        - name: channel
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          description: List of tickets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResponse'
+
+  /tickets/{ticketId}:
+    get:
+      summary: Get ticket details by ID
+      operationId: getTicket
+      tags: [Tickets]
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TicketResponse'
+        '404':
+          description: Ticket not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tickets/{ticketId}/messages:
+    get:
+      summary: Get conversation thread for a ticket
+      operationId: getTicketMessages
+      tags: [Tickets]
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket messages
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            senderType: { type: string }
+                            content: { type: string }
+                            createdAt: { type: string, format: date-time }
+
+  # ── AI ORCHESTRATOR ─────────────────────────────────────────
+
+  /agent/process:
+    post:
+      summary: Process a ticket through the AI agent pipeline
+      operationId: processTicket
+      tags: [AI Agent]
+      security:
+        - InternalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessTicketRequest'
+      responses:
+        '200':
+          description: Agent processing complete
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRunResponse'
+        '202':
+          description: Processing accepted (async mode)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  runId: { type: string, format: uuid }
+                  statusUrl: { type: string }
+        '500':
+          description: Agent processing failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /agent/runs/{runId}:
+    get:
+      summary: Get full agent run details with audit trail
+      operationId: getAgentRun
+      tags: [AI Agent]
+      security:
+        - InternalApiKey: []
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Full agent run details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AgentRunResponse'
+                  - type: object
+                    properties:
+                      agentDecisions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            agentName: { type: string }
+                            nodeName: { type: string }
+                            reasoning: { type: string }
+                            confidence: { type: number }
+                            latencyMs: { type: integer }
+                            executedAt: { type: string, format: date-time }
+                      auditTrail:
+                        type: array
+                        items:
+                          type: object
+
+  # ── TOOL SERVICE ────────────────────────────────────────────
+
+  /tools/execute:
+    post:
+      summary: Execute a tool from the tool registry
+      operationId: executeTool
+      tags: [Tools]
+      security:
+        - InternalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolExecuteRequest'
+            examples:
+              proposal_lookup:
+                summary: Look up a proposal
+                value:
+                  toolName: ProposalLookupTool
+                  parameters:
+                    proposal_id: "EC/2026/12345"
+      responses:
+        '200':
+          description: Tool execution result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolExecuteResponse'
+
+  /tools:
+    get:
+      summary: List all available tools with schemas
+      operationId: listTools
+      tags: [Tools]
+      security:
+        - InternalApiKey: []
+      responses:
+        '200':
+          description: Available tools list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name: { type: string }
+                    description: { type: string }
+                    schema: { type: object }
+
+  # ── RAG SERVICE ─────────────────────────────────────────────
+
+  /rag/retrieve:
+    post:
+      summary: Retrieve relevant knowledge chunks for a query
+      operationId: retrieveKnowledge
+      tags: [RAG]
+      security:
+        - InternalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrievalRequest'
+      responses:
+        '200':
+          description: Retrieved chunks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrievalResponse'
+
+  /rag/hybrid-search:
+    post:
+      summary: Hybrid vector + keyword search
+      operationId: hybridSearch
+      tags: [RAG]
+      security:
+        - InternalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrievalRequest'
+      responses:
+        '200':
+          description: Search results (RRF merged)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrievalResponse'
+
+  # ── KNOWLEDGE INGESTION ─────────────────────────────────────
+
+  /knowledge/ingest:
+    post:
+      summary: Ingest documents into the knowledge base
+      operationId: ingestDocuments
+      tags: [Knowledge]
+      security:
+        - InternalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [docType, documents]
+              properties:
+                docType:
+                  type: string
+                  enum: [TICKET, RCA, SOP, FAQ, MANUAL, CIRCULAR]
+                documents:
+                  type: array
+                  items:
+                    type: object
+                    required: [title, content]
+                    properties:
+                      title: { type: string }
+                      content: { type: string }
+                      sourceRef: { type: string }
+                      category: { type: string }
+                      tags:
+                        type: array
+                        items:
+                          type: string
+      responses:
+        '202':
+          description: Ingestion job accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId: { type: string, format: uuid }
+                  documentsQueued: { type: integer }
+                  statusUrl: { type: string }
+
+  # ── MONITORING / AUDIT ──────────────────────────────────────
+
+  /audit/logs:
+    get:
+      summary: Query immutable audit log
+      operationId: queryAuditLogs
+      tags: [Monitoring]
+      parameters:
+        - name: entityType
+          in: query
+          schema: { type: string }
+        - name: entityId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+        - name: page
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 50, maximum: 200 }
+      responses:
+        '200':
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResponse'
+
+  /metrics/confidence:
+    get:
+      summary: Get confidence score trends
+      operationId: getConfidenceMetrics
+      tags: [Monitoring]
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: granularity
+          in: query
+          schema:
+            type: string
+            enum: [HOUR, DAY, WEEK]
+            default: DAY
+      responses:
+        '200':
+          description: Confidence metrics time-series
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  series:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        timestamp: { type: string, format: date-time }
+                        avgConfidence: { type: number }
+                        autoResolveRate: { type: number }
+                        escalationRate: { type: number }
+                        totalTickets: { type: integer }
+
+  # ── WHATSAPP WEBHOOK ────────────────────────────────────────
+
+  /webhook/whatsapp:
+    post:
+      summary: Meta WhatsApp Cloud API webhook (inbound messages)
+      operationId: whatsappWebhook
+      tags: [Channels]
+      security: []   # Verified via HMAC signature, not JWT
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          schema: { type: string }
+          description: HMAC-SHA256 signature from Meta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Meta Cloud API webhook payload
+      responses:
+        '200':
+          description: Webhook acknowledged
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "OK"
+        '403':
+          description: Invalid signature
+
+    get:
+      summary: Meta webhook verification challenge
+      operationId: whatsappWebhookVerify
+      tags: [Channels]
+      security: []
+      parameters:
+        - name: hub.mode
+          in: query
+          required: true
+          schema: { type: string }
+        - name: hub.verify_token
+          in: query
+          required: true
+          schema: { type: string }
+        - name: hub.challenge
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Challenge returned (webhook verified)
+        '403':
+          description: Token mismatch
+
+tags:
+  - name: Tickets
+    description: Ticket management endpoints
+  - name: AI Agent
+    description: LangGraph AI agent orchestration (internal)
+  - name: Tools
+    description: Tool registry and execution (internal)
+  - name: RAG
+    description: Knowledge retrieval (internal)
+  - name: Knowledge
+    description: Knowledge base ingestion (internal)
+  - name: Monitoring
+    description: Audit logs and metrics
+  - name: Channels
+    description: Channel adapter webhooks

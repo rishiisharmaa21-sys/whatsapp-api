@@ -1,0 +1,17 @@
+FROM node:20-alpine AS build
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
+FROM nginx:1.27-alpine
+
+COPY --from=build /app/dist/angular-support-console/browser /usr/share/nginx/html
+COPY nginx.render.conf.template /etc/nginx/render-templates/default.conf.template
+
+EXPOSE 10000
+
+CMD ["sh", "-c", "envsubst '${PORT} ${SPRING_API_HOSTPORT} ${AI_API_HOSTPORT}' < /etc/nginx/render-templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]

@@ -1,0 +1,78 @@
+services:
+  - type: web
+    name: parivesh-ai-agent
+    runtime: docker
+    plan: free
+    dockerfilePath: ./poc/ai_agent_fastapi/Dockerfile.render
+    dockerContext: ./poc
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash-lite
+      - key: EMBEDDING_MODEL
+        value: models/text-embedding-004
+      - key: LOG_LEVEL
+        value: INFO
+      - key: PARIVESH_FASTAPI_LOG_FILE
+        value: /tmp/fastapi-agent.log
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+
+  - type: web
+    name: parivesh-support-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./poc/spring_support_api/Dockerfile.render
+    dockerContext: ./poc
+    healthCheckPath: /api/agent/status
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: SERVER_PORT
+        value: 10000
+      - key: AI_AGENT_BASE_URL
+        fromService:
+          type: web
+          name: parivesh-ai-agent
+          property: hostport
+      - key: SPRING_LOG_FILE
+        value: /tmp/spring-support-api.log
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash-lite
+      - key: WHATSAPP_WEBHOOK_VERIFY_TOKEN
+        value: local_verify_token
+      - key: MONGODB_URI
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+
+  - type: web
+    name: parivesh-support-ui
+    runtime: docker
+    plan: free
+    dockerfilePath: ./frontend/angular-support-console/Dockerfile.render
+    dockerContext: ./frontend/angular-support-console
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: SPRING_API_HOSTPORT
+        fromService:
+          type: web
+          name: parivesh-support-api
+          property: hostport
+      - key: AI_API_HOSTPORT
+        fromService:
+          type: web
+          name: parivesh-ai-agent
+          property: hostport

@@ -1,0 +1,28 @@
+﻿{
+    "generated_at":  "2026-06-06T17:43:53.0088664Z",
+    "services_checked":  2,
+    "services_up":  2,
+    "services_down":  0,
+    "avg_latency_ms":  191.73,
+    "services":  [
+                     {
+                         "name":  "poc-spring-support-api",
+                         "url":  "http://localhost:18084/api/v1/support/resolve",
+                         "up":  true,
+                         "status_code":  405,
+                         "latency_ms":  333.7,
+                         "error":  ""
+                     },
+                     {
+                         "name":  "ticket-dashboard",
+                         "url":  "http://localhost:19000/api/tickets",
+                         "up":  true,
+                         "status_code":  200,
+                         "latency_ms":  49.76,
+                         "error":  ""
+                     }
+                 ],
+    "evaluation_summary":  {
+
+                           }
+}

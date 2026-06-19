@@ -1,0 +1,69 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PARIVESH Local Monitoring (No Docker)</title>
+  <style>
+    :root {
+      --bg: #f4efe4;
+      --panel: #fff9ef;
+      --ink: #1f2937;
+      --line: #e2d4b9;
+      --muted: #6b7280;
+    }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px; }
+    .hero, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fffdf8; }
+    .k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .v { font-size: 24px; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+    th { font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>PARIVESH Local Monitoring Dashboard (No Docker)</h1>
+      <div class="muted">Generated at: 2026-06-06T17:43:53.0088664Z</div>
+      <div class="muted">Mode: HTTP health probes + optional evaluation quality summary</div>
+    </div>
+
+    <div class="panel">
+      <h2>Service Health</h2>
+      <div class="grid">
+        <div class="card"><div class="k">Services Checked</div><div class="v">2</div></div>
+        <div class="card"><div class="k">Services Up</div><div class="v">2</div></div>
+        <div class="card"><div class="k">Services Down</div><div class="v">0</div></div>
+        <div class="card"><div class="k">Avg Latency (ms)</div><div class="v">191.73</div></div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Service</th><th>URL</th><th>Status</th><th>HTTP</th><th>Latency (ms)</th><th>Error</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>poc-spring-support-api</td><td>http://localhost:18084/api/v1/support/resolve</td><td style='color:#1d6f42;font-weight:700'>UP</td><td>405</td><td>333.7</td><td></td></tr>
+<tr><td>ticket-dashboard</td><td>http://localhost:19000/api/tickets</td><td style='color:#1d6f42;font-weight:700'>UP</td><td>200</td><td>49.76</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>Agent Quality Summary (from evaluation output)</h2>
+      <div class="grid">
+        <div class="card"><div class="k">Classification Accuracy</div><div class="v">n/a</div></div>
+        <div class="card"><div class="k">Retrieval Precision@5</div><div class="v">n/a</div></div>
+        <div class="card"><div class="k">RCA Accuracy</div><div class="v">n/a</div></div>
+        <div class="card"><div class="k">Resolution Accuracy</div><div class="v">n/a</div></div>
+        <div class="card"><div class="k">Hallucination Rate</div><div class="v">n/a</div></div>
+        <div class="card"><div class="k">Avg Response Confidence</div><div class="v">n/a</div></div>
+      </div>
+      <div class="muted">Total evaluated cases: </div>
+    </div>
+  </div>
+</body>
+</html>

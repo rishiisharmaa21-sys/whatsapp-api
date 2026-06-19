@@ -1,0 +1,665 @@
+﻿<div class="app-shell">
+  <div class="content-shell">
+    <!-- ── Topbar ─────────────────────────────────────────── -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="workspace-pill">
+          <span>Workspace</span>
+          <strong>support-console</strong>
+          <button type="button">change</button>
+        </div>
+        <div class="model-select-wrap">
+          <span class="model-icon">AI</span>
+          <select [(ngModel)]="modelName">
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="qwen3:14b">Qwen 3 14B (Ollama)</option>
+            <option value="mistralai/mistral-small-3.2-24b-instruct">Mistral Small</option>
+            <option value="deepseek/deepseek-chat-v3-0324">DeepSeek Chat</option>
+          </select>
+        </div>
+        <button class="topbar-btn" (click)="saveModel()" [disabled]="savingModel()">
+          {{ savingModel() ? '…' : 'Save Model' }}
+        </button>
+        <span class="agent-badge" [class.online]="agentStatus()?.up" [class.offline]="!agentStatus()?.up">
+          {{ agentLabel() }}
+        </span>
+        <button class="topbar-btn primary" (click)="loadDashboard()" [disabled]="loading()">
+          {{ loading() ? 'Loading…' : 'Refresh' }}
+        </button>
+      </div>
+    </header>
+
+<!-- ── Toasts ──────────────────────────────────────────── -->
+<div class="toast-wrap">
+  @if (errorMessage()) {
+    <div class="toast error">⚠ {{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="toast success">✓ {{ successMessage() }}</div>
+  }
+</div>
+
+<!-- ── Main ───────────────────────────────────────────── -->
+    <main class="main-wrap">
+
+  <section class="overview-card">
+    <div>
+      <span class="section-kicker">Support Overview</span>
+      <h2>Resolve tickets faster with agent-assisted context.</h2>
+      <p>Track live requests, triage priority, draft responses, and keep WhatsApp support moving from one focused workspace.</p>
+    </div>
+    <div class="trend-card" aria-hidden="true">
+      <svg viewBox="0 0 220 110" role="img">
+        <path d="M18 84 L62 58 L105 70 L146 32 L184 54 L208 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <g fill="currentColor">
+          <circle cx="18" cy="84" r="5"></circle>
+          <circle cx="62" cy="58" r="5"></circle>
+          <circle cx="105" cy="70" r="5"></circle>
+          <circle cx="146" cy="32" r="5"></circle>
+          <circle cx="184" cy="54" r="5"></circle>
+          <circle cx="208" cy="22" r="6"></circle>
+        </g>
+      </svg>
+      <div class="trend-labels"><span>scan</span><span>approve</span><span>answer</span></div>
+    </div>
+  </section>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <span class="stat-label">Total Tickets</span>
+      <span class="stat-value primary">{{ totalTickets() }}</span>
+      <span class="stat-sub">All channels</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Open</span>
+      <span class="stat-value warn">{{ openTickets() }}</span>
+      <span class="stat-sub">Awaiting response</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">In Progress</span>
+      <span class="stat-value primary">{{ inProgressTickets() }}</span>
+      <span class="stat-sub">Being worked on</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Resolved</span>
+      <span class="stat-value good">{{ resolvedTickets() }}</span>
+      <span class="stat-sub">This cycle</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Overdue</span>
+      <span class="stat-value bad">{{ overdueTickets() }}</span>
+      <span class="stat-sub">Past 30-day SLA</span>
+    </div>
+  </div>
+
+  <!-- Dashboard actions -->
+  <div class="dashboard-actions">
+    <button
+      class="dash-action-btn primary"
+      (click)="showCreateForm.set(!showCreateForm())"
+      [class.active]="showCreateForm()"
+    >
+      <span class="dash-action-icon">+</span>
+      <span>New Ticket</span>
+      <span class="dash-action-caret">{{ showCreateForm() ? '▲' : '▼' }}</span>
+    </button>
+    <button
+      class="dash-action-btn quiet"
+      (click)="showSettings.set(!showSettings())"
+      [class.active]="showSettings()"
+    >
+      <span class="dash-action-icon">⚙</span>
+      <span>Integration</span>
+      <span class="dash-action-caret">{{ showSettings() ? '▲' : '▼' }}</span>
+    </button>
+  </div>
+
+  <!-- Create ticket panel -->
+  @if (showCreateForm()) {
+    <div class="create-section">
+      <div class="section-panel-header">
+        <div>
+          <span class="section-kicker">New Support Ticket</span>
+          <h2>Create a ticket</h2>
+        </div>
+      </div>
+      <div class="create-form">
+        <div class="full">
+          <label class="fld-label">Issue Title *</label>
+          <input class="fld-input" type="text" [(ngModel)]="createTitle" placeholder="Brief description of the issue">
+        </div>
+        <div class="full">
+          <label class="fld-label">Description *</label>
+          <textarea class="reply-ta" [(ngModel)]="createDescription" placeholder="Detailed description…" style="min-height:80px"></textarea>
+        </div>
+        <div>
+          <label class="fld-label">Channel</label>
+          <select class="fld-select" [(ngModel)]="createChannel">
+            <option value="HELPDESK">Helpdesk</option>
+            <option value="WHATSAPP">WhatsApp</option>
+            <option value="EMAIL">Email</option>
+            <option value="API">API</option>
+          </select>
+        </div>
+        <div>
+          <label class="fld-label">Priority</label>
+          <select class="fld-select" [(ngModel)]="createPriority">
+            <option value="AUTO">Auto-detect</option>
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+            <option value="CRITICAL">Critical</option>
+          </select>
+        </div>
+        <div>
+          <label class="fld-label">User Type</label>
+          <select class="fld-select" [(ngModel)]="createUserType">
+            <option value="PROJECT_PROPONENT">Project Proponent</option>
+            <option value="CITIZEN">Citizen</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </div>
+        <div>
+          <label class="fld-label">Category</label>
+          <select class="fld-select" [(ngModel)]="createCategory">
+            <option value="AUTO">Auto-detect</option>
+            <option value="TECHNICAL">Technical</option>
+            <option value="COMPLIANCE">Compliance</option>
+            <option value="CLEARANCE">Clearance</option>
+            <option value="GENERAL">General</option>
+          </select>
+        </div>
+        <div>
+          <label class="fld-label">Proposal ID</label>
+          <input class="fld-input" type="text" [(ngModel)]="createProposalId" placeholder="e.g. PROP-2024-001">
+        </div>
+        <div>
+          <label class="fld-label">Submitted By</label>
+          <input class="fld-input" type="text" [(ngModel)]="createSubmittedBy" placeholder="Name / email">
+        </div>
+        <div class="full">
+          <button class="btn btn-primary" (click)="submitTicket()" [disabled]="loading()">
+            {{ loading() ? '…' : '+ Create Ticket' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Settings panel -->
+  @if (showSettings()) {
+    <div class="settings-section">
+      <div class="section-panel-header compact">
+        <div>
+          <span class="section-kicker">Integration</span>
+          <h2>Settings</h2>
+        </div>
+      </div>
+      <div class="settings-body">
+        <div>
+          <label class="fld-label">WhatsApp Access Token</label>
+          <input class="fld-input" type="password" [(ngModel)]="whatsappAccessToken" placeholder="EAAxxxxxx…">
+        </div>
+        <div>
+          <label class="fld-label">Phone Number ID</label>
+          <input class="fld-input" type="text" [(ngModel)]="whatsappPhoneNumberId" placeholder="1234567890">
+        </div>
+        <div>
+          <label class="fld-label">Frontend Tunnel URL</label>
+          <input class="fld-input" type="url" [(ngModel)]="frontendTunnelUrl" placeholder="https://tunnel.example.com">
+        </div>
+        <div class="full">
+          <label class="fld-label">Webhook URL (auto-generated)</label>
+          <div style="display:flex;gap:8px">
+            <input class="fld-input" type="text" [value]="webhookUrl" readonly placeholder="Save tunnel URL first">
+            <button class="mini-btn" (click)="copyWebhookUrl()">📋 Copy</button>
+          </div>
+        </div>
+        <div class="full">
+          <label class="fld-label">Dev Tunnel Command</label>
+          <input class="fld-input" type="text" [value]="tunnelCommand" readonly>
+        </div>
+      </div>
+      <div class="settings-footer">
+        <button class="btn btn-primary" (click)="saveWhatsAppConfig()" [disabled]="savingWhatsApp()">
+          {{ savingWhatsApp() ? '…' : '💾 Save WhatsApp' }}
+        </button>
+        <button class="btn btn-secondary" (click)="saveDevTunnelConfig()" [disabled]="savingTunnel()">
+          {{ savingTunnel() ? '…' : '🔗 Save Tunnel' }}
+        </button>
+        @if (whatsappConfigured) {
+          <span class="conf-token-status ok">✓ WhatsApp connected</span>
+        } @else {
+          <span class="conf-token-status warn">⚠ WhatsApp not configured</span>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Main workspace -->
+  <div class="workspace">
+
+    <!-- Left: ticket list -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span class="sidebar-title">Tickets · {{ filteredTickets().length }}</span>
+          @if (loading()) {
+            <span style="font-size:11px;color:var(--ink-4)">Refreshing…</span>
+          }
+        </div>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" type="text" [(ngModel)]="filterQuery" placeholder="Search by title or ID…">
+        </div>
+        <div class="filter-row">
+          <select class="filter-select" [(ngModel)]="filterStatus">
+            <option value="">All statuses</option>
+            <option value="OPEN">Open</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="CLOSED">Closed</option>
+            <option value="ESCALATED">Escalated</option>
+          </select>
+          <select class="filter-select" [(ngModel)]="filterPriority">
+            <option value="">All priorities</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+        <select class="filter-select" [(ngModel)]="filterChannel">
+          <option value="">All channels</option>
+          <option value="WHATSAPP">WhatsApp</option>
+          <option value="HELPDESK">Helpdesk</option>
+          <option value="EMAIL">Email</option>
+          <option value="API">API</option>
+        </select>
+      </div>
+
+      <div class="ticket-list">
+        @if (loading() && filteredTickets().length === 0) {
+          @for (_ of [1,2,3,4]; track $index) {
+            <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+              <div class="skeleton sk-line" style="width:60%;margin-bottom:8px"></div>
+              <div class="skeleton sk-line" style="width:90%"></div>
+            </div>
+          }
+        }
+        @for (ticket of filteredTickets(); track ticket.id) {
+          <div class="ticket-item" [class]="ticketRowClass(ticket)" [class.active]="selectedTicketId() === ticket.id" (click)="selectTicket(ticket.id)">
+            <div class="ticket-item-top">
+              <span class="ticket-num">{{ ticket.ticket_number }}</span>
+              <span class="ticket-time">{{ formatTimestamp(ticket.updated_at || ticket.created_at) }}</span>
+            </div>
+            <span class="ticket-title-text">{{ ticket.title }}</span>
+            <div class="ticket-item-meta">
+              <span class="badge" [class]="'badge-' + ticket.status.toLowerCase().replace('_','-')">
+                {{ ticket.status.replace('_',' ') }}
+              </span>
+              @if (ticket.resolution_mode === 'AUTO_CLOSED' || ticket.metadata?.auto_closed) {
+                <span class="badge badge-auto-closed">AUTO CLOSED</span>
+              }
+              <span class="badge" [class]="'badge-' + ticket.priority.toLowerCase()">
+                {{ ticket.priority }}
+              </span>
+              <span class="badge" [class]="'badge-' + ticket.channel.toLowerCase()">
+                {{ ticket.channel }}
+              </span>
+            </div>
+          </div>
+        }
+        @if (!loading() && filteredTickets().length === 0) {
+          <div style="padding:32px;text-align:center;color:var(--ink-4);font-size:13px">No tickets match the current filters.</div>
+        }
+      </div>
+    </aside>
+
+    <!-- Right: ticket workspace -->
+    <div class="ticket-workspace">
+      @if (!selectedTicket()) {
+        <div class="empty-state">
+          <div class="empty-icon">🎫</div>
+          <h3>No ticket selected</h3>
+          <p>Choose a ticket from the list to start resolving.</p>
+        </div>
+      } @else {
+        <!-- Ticket header -->
+        <div class="ticket-header">
+          <div class="th-left">
+            <div class="th-id-row">
+              <span class="th-id">{{ selectedTicket()!.ticket_number }}</span>
+              <span class="badge" [class]="'badge-' + selectedTicket()!.status.toLowerCase().replace('_','-')">
+                {{ selectedTicket()!.status.replace('_',' ') }}
+              </span>
+              @if (selectedTicket()!.resolution_mode === 'AUTO_CLOSED' || selectedTicket()!.metadata?.auto_closed) {
+                <span class="badge badge-auto-closed">AUTO CLOSED BY AGENT</span>
+              }
+              <div class="priority-control">
+                <select [(ngModel)]="selectedPriority" (change)="updateTicketPriority()" class="priority-select">
+                  <option value="LOW">LOW</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="HIGH">HIGH</option>
+                  <option value="CRITICAL">CRITICAL</option>
+                </select>
+              </div>
+              <span class="badge" [class]="'badge-' + selectedTicket()!.channel.toLowerCase()">
+                {{ selectedTicket()!.channel }}
+              </span>
+              @if (selectedTicket()!.category) {
+                <span class="badge badge-helpdesk">{{ selectedTicket()!.category }}</span>
+              }
+            </div>
+            <div class="th-title">{{ selectedTicket()!.title }}</div>
+            <div class="th-meta">
+              <span class="th-meta-item"><b>Created:</b> {{ formatTimestamp(selectedTicket()!.created_at) }}</span>
+              @if (selectedTicket()!.submitted_by) {
+                <span class="th-meta-item"><b>From:</b> {{ selectedTicket()!.submitted_by }}</span>
+              }
+              @if (selectedTicket()!.proposal_id) {
+                <span class="th-meta-item"><b>Proposal:</b> {{ selectedTicket()!.proposal_id }}</span>
+              }
+            </div>
+          </div>
+          <div class="th-right">
+            @if (selectedTicket()!.ai_sentiment) {
+              <span class="sentiment" [class.positive]="selectedTicket()!.ai_sentiment === 'POSITIVE'" [class.negative]="selectedTicket()!.ai_sentiment === 'NEGATIVE'" [class.neutral]="selectedTicket()!.ai_sentiment === 'NEUTRAL'">
+                {{ selectedTicket()!.ai_sentiment }}
+              </span>
+            }
+            <button class="icon-danger-btn" type="button" title="Delete ticket" (click)="deleteSelectedTicket()" [disabled]="loading()">
+              Delete
+            </button>
+          </div>
+        </div>
+
+        <!-- Body split: conversation + resolution -->
+        <div class="workspace-body">
+
+          <!-- Conversation timeline -->
+          <div class="conv-panel">
+            <div class="conv-header">💬 Conversation ({{ selectedTicket()!.messages.length }})</div>
+            <div class="conv-messages">
+              <!-- Original issue -->
+              <div class="msg-row user-row">
+                <div class="avatar user-av">{{ (selectedTicket()!.submitted_by || 'U')[0].toUpperCase() }}</div>
+                <div class="bubble-wrap">
+                  <span class="msg-sender-label">{{ selectedTicket()!.submitted_by || 'User' }}</span>
+                  <div class="bubble">{{ selectedTicket()!.description }}</div>
+                  <span class="msg-time">{{ formatTimestamp(selectedTicket()!.created_at) }}</span>
+                </div>
+              </div>
+
+              <!-- Messages -->
+              @for (msg of selectedTicket()!.messages; track $index) {
+                @if (msg.sender_type === 'USER' || msg.sender_type === 'AGENT' || msg.sender_type === 'AI_AGENT') {
+                  <div class="msg-row"
+                    [class.user-row]="msg.sender_type === 'USER'"
+                    [class.agent-row]="msg.sender_type === 'AGENT'"
+                    [class.ai-row]="msg.sender_type === 'AI_AGENT'">
+                    <div class="avatar"
+                      [class.user-av]="msg.sender_type === 'USER'"
+                      [class.agent-av]="msg.sender_type === 'AGENT'"
+                      [class.ai-av]="msg.sender_type === 'AI_AGENT'">
+                      {{ msg.sender_type === 'AI_AGENT' ? '🤖' : msg.sender_type[0] }}
+                    </div>
+                    <div class="bubble-wrap">
+                      <span class="msg-sender-label">{{ msg.sender_type === 'AI_AGENT' ? 'AI Agent' : msg.sender_type }}</span>
+                      <div class="bubble">{{ msg.content }}</div>
+                      <span class="msg-time">{{ formatTimestamp(msg.timestamp || msg.created_at) }}</span>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="msg-row sys-row">
+                    <span class="sys-pill">{{ msg.content }}</span>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <!-- Resolution workspace -->
+          <div class="res-panel">
+
+            <!-- AI Analysis -->
+            <div class="res-section">
+              <div class="res-sh">
+                <span class="res-title">
+                  <span class="res-icon ai">🧠</span>
+                  AI Analysis
+                </span>
+                @if (selectedTicket()!.confidence_score) {
+                  <div class="conf-wrap" style="min-width:140px">
+                    <div class="conf-top">
+                      <span class="label">Confidence</span>
+                      <span class="conf-pct">{{ (selectedTicket()!.confidence_score! * 100).toFixed(0) }}%</span>
+                    </div>
+                    <div class="conf-track">
+                      <div class="conf-fill"
+                        [class.high]="selectedTicket()!.confidence_score! >= 0.7"
+                        [class.medium]="selectedTicket()!.confidence_score! >= 0.4 && selectedTicket()!.confidence_score! < 0.7"
+                        [class.low]="selectedTicket()!.confidence_score! < 0.4"
+                        [style.width.%]="selectedTicket()!.confidence_score! * 100">
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+              <div class="ai-checks">
+                <div class="ai-check">
+                  <span>{{ selectedTicket()!.category ? '✅' : '⏳' }}</span>
+                  <span>Category: {{ selectedTicket()!.category || 'Pending' }}</span>
+                </div>
+                <div class="ai-check">
+                  <span>{{ selectedTicket()!.ai_sentiment ? '✅' : '⏳' }}</span>
+                  <span>Sentiment: {{ selectedTicket()!.ai_sentiment || 'Pending' }}</span>
+                </div>
+                <div class="ai-check">
+                  <span>{{ selectedTicket()!.ai_summary ? '✅' : '⏳' }}</span>
+                  <span>{{ selectedTicket()!.ai_summary ? 'Summary ready' : 'Summary pending' }}</span>
+                </div>
+                <div class="ai-check">
+                  <span>{{ selectedTicket()!.ai_suggested_resolution ? '✅' : '⏳' }}</span>
+                  <span>{{ selectedTicket()!.ai_suggested_resolution ? 'Resolution suggested' : 'No suggestion yet' }}</span>
+                </div>
+              </div>
+              @if (selectedTicket()!.ai_summary) {
+                <div style="font-size:12px;color:var(--ink-2);background:var(--bg);padding:10px;border-radius:var(--radius-sm);border:1px solid var(--border)">
+                  {{ selectedTicket()!.ai_summary }}
+                </div>
+              }
+            </div>
+
+            <!-- Agent Worklog -->
+            @if (selectedTicket()!.agent_worklog && selectedTicket()!.agent_worklog!.length > 0) {
+              <div class="res-section">
+                <div class="res-sh">
+                  <span class="res-title">
+                    <span class="res-icon wl">📋</span>
+                    Agent Worklog
+                  </span>
+                  <span style="font-size:11px;color:var(--ink-3)">{{ selectedTicket()!.agent_worklog!.length }} steps</span>
+                </div>
+                <div class="wl-list">
+                  @for (entry of selectedTicket()!.agent_worklog; track $index) {
+                    <div class="wl-entry">
+                      <div class="wl-dot"></div>
+                      <div class="wl-body">
+                        <div class="wl-step">{{ entry.step }}</div>
+                        @if (entry.details) {
+                          <div class="wl-detail">{{ entry.details }}</div>
+                        }
+                      </div>
+                      <span class="wl-done">{{ entry.status || 'DONE' }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- AI Draft Generator -->
+            <div class="res-section">
+              <div class="res-sh">
+                <span class="res-title">
+                  <span class="res-icon gen">✨</span>
+                  AI Draft Generator
+                </span>
+              </div>
+              <div>
+                <label class="prompt-label">Prompt (optional context)</label>
+                <textarea class="prompt-input" [(ngModel)]="aiPrompt" placeholder="E.g. Be empathetic, reference the proposal number, keep it short…"></textarea>
+              </div>
+              <div class="mini-btns">
+                <button class="mini-btn blue" (click)="generateAiDraft()" [disabled]="generatingDraft()">
+                  {{ generatingDraft() ? '⟳ Generating…' : '✨ Generate AI Draft' }}
+                </button>
+              </div>
+              @if (aiDraftReply) {
+                <div class="draft-box">
+                  <div>
+                    <span class="draft-model">🤖 {{ modelName }}</span>
+                  </div>
+                  <div class="draft-text">{{ aiDraftReply }}</div>
+                  @if (aiDraftMeta) {
+                    <div class="draft-meta">{{ aiDraftMeta }}</div>
+                  }
+                  <div class="mini-btns">
+                    <button class="mini-btn blue" (click)="useAiDraft()">✅ Use Draft</button>
+                    <button class="mini-btn" (click)="aiDraftReply = ''; aiDraftMeta = ''">✕ Discard</button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- Reply Area -->
+            <div class="res-section">
+              <div class="res-sh">
+                <span class="res-title">
+                  <span class="res-icon notes">💬</span>
+                  Reply Message
+                </span>
+              </div>
+              <textarea class="reply-ta" [(ngModel)]="replyText" placeholder="Type your reply here, or generate and use an AI draft above…"></textarea>
+              <div class="reply-opts">
+                <div>
+                  <label class="fld-label">Send Mode</label>
+                  <select class="fld-select" [(ngModel)]="replyMode">
+                    <option value="INTERNAL">Internal Note</option>
+                    <option value="WHATSAPP">WhatsApp</option>
+                  </select>
+                </div>
+                @if (replyMode === 'WHATSAPP') {
+                  <div>
+                    <label class="fld-label">Recipient Phone</label>
+                    <input class="fld-input" type="tel" [(ngModel)]="replyPhone" placeholder="+91xxxxxxxxxx">
+                  </div>
+                }
+              </div>
+            </div>
+
+          </div><!-- /res-panel -->
+        </div><!-- /workspace-body -->
+
+        <!-- Sticky action bar -->
+        <div class="action-bar">
+          <div class="action-bar-left qa-row">
+            <button class="qa-btn" (click)="generateAiDraft()" [disabled]="generatingDraft()">✨ AI Draft</button>
+            <button class="qa-btn" (click)="useAiDraft()" [disabled]="!aiDraftReply">✅ Use Draft</button>
+          </div>
+          <div class="action-bar-right">
+            <button class="btn btn-secondary" (click)="submitReply()" [disabled]="loading() || !replyText.trim()">
+              💾 Save Draft
+            </button>
+            @if (selectedTicketFinalized()) {
+              <button class="btn btn-primary" (click)="reopenTicket()" [disabled]="loading()">
+                ↺ Reopen Ticket
+              </button>
+            }
+            <button class="btn btn-success" (click)="markResolved()" [disabled]="loading() || selectedTicketFinalized()">
+              ✓ Mark Resolved
+            </button>
+            <button class="btn btn-danger" (click)="closeTicket()" [disabled]="loading() || selectedTicketFinalized()">
+              ✕ Close Ticket
+            </button>
+            <button class="btn btn-danger btn-outline-danger" (click)="deleteSelectedTicket()" [disabled]="loading()">
+              Delete
+            </button>
+            <button class="btn btn-primary" (click)="submitReply()" [disabled]="loading() || !replyText.trim()">
+              ➤ Send Reply
+            </button>
+          </div>
+        </div>
+
+      }
+    </div><!-- /ticket-workspace -->
+
+  </div><!-- /workspace -->
+
+  <button class="live-logs-toggle" (click)="toggleLiveLogs()">
+    <span class="live-logs-dot" [class.ok]="springLogsMeta()?.available || fastApiLogsMeta()?.available"></span>
+    <span>Logs</span>
+  </button>
+
+  <div class="logs-drawer" [class.open]="showLiveLogs()">
+    <div class="logs-drawer-header">
+      <div>
+        <span class="section-kicker">Live Logs</span>
+        <h2>Spring Boot and FastAPI</h2>
+      </div>
+      <div class="logs-meta">
+        <span class="logs-pill" [class.ok]="springLogsMeta()?.available" [class.warn]="!springLogsMeta()?.available">Spring: {{ springLogsMeta()?.available ? 'Streaming' : 'Unavailable' }}</span>
+        <span class="logs-pill" [class.ok]="fastApiLogsMeta()?.available" [class.warn]="!fastApiLogsMeta()?.available">FastAPI: {{ fastApiLogsMeta()?.available ? 'Streaming' : 'Unavailable' }}</span>
+        <button class="logs-close" (click)="toggleLiveLogs()">✕</button>
+      </div>
+    </div>
+    <div class="logs-grid">
+      <section class="log-card">
+        <div class="log-card-header">
+          <div>
+            <h3>Spring Boot</h3>
+            <p>{{ springLogsMeta()?.log_file || '/var/log/parivesh/spring-support-api.log' }}</p>
+          </div>
+          <span class="log-count">{{ springLogs().length }} lines</span>
+        </div>
+        <div class="log-stream">
+          @if (springLogs().length === 0) {
+            <div class="log-empty">No Spring logs available yet.</div>
+          } @else {
+            @for (line of springLogs(); track $index) {
+              <div class="log-line">{{ line }}</div>
+            }
+          }
+        </div>
+      </section>
+      <section class="log-card">
+        <div class="log-card-header">
+          <div>
+            <h3>FastAPI</h3>
+            <p>{{ fastApiLogsMeta()?.log_file || '/var/log/parivesh/fastapi-agent.log' }}</p>
+          </div>
+          <span class="log-count">{{ fastApiLogs().length }} lines</span>
+        </div>
+        <div class="log-stream">
+          @if (fastApiLogs().length === 0) {
+            <div class="log-empty">No FastAPI logs available yet.</div>
+          } @else {
+            @for (line of fastApiLogs(); track $index) {
+              <div class="log-line">{{ line }}</div>
+            }
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+
+    </main>
+  </div>
+</div>

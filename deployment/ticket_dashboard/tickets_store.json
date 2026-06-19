@@ -1,0 +1,471 @@
+﻿{
+    "tickets":  [
+                    {
+                        "id":  "116647f3-984d-45f4-9753-61a2fb27ce49",
+                        "ticket_number":  "TKT-20260607-0008",
+                        "channel":  "WHATSAPP",
+                        "status":  "OPEN",
+                        "priority":  "LOW",
+                        "category":  "OTHER",
+                        "title":  "WhatsApp phone persistence test",
+                        "description":  "Testing whether the sender phone is stored on ticket creation.",
+                        "proposal_id":  "",
+                        "user_type":  "PROJECT_PROPONENT",
+                        "submitted_by":  "919999999999",
+                        "whatsapp_recipient":  "+6589785146",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-08T00:04:54.5856967+05:30",
+                        "sla_hours":  24,
+                        "created_at":  "2026-06-07T00:04:54.5947108+05:30",
+                        "updated_at":  "2026-06-07T00:12:30.3451596+05:30",
+                        "resolved_at":  "",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "WhatsApp reply not sent: WhatsApp access token or phone number id is not configured for the dashboard server.",
+                        "messages":  [
+                                         {
+                                             "sender_type":  "USER",
+                                             "sender_id":  "919999999999",
+                                             "content":  "Testing whether the sender phone is stored on ticket creation.",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:04:54.5996994+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "test",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:07:31.8716751+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "test",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:07:48.0916379+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "y",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:07:53.3143596+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "tges",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:12:23.5064542+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "qer",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:12:30.3439957+05:30"
+                                         }
+                                     ],
+                        "attachments":  [
+
+                                        ],
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash",
+                                         "created_via_dashboard":  true
+                                     }
+                    },
+                    {
+                        "id":  "6afc8c4c-d3b8-4c66-90b3-7eb2460ea282",
+                        "ticket_number":  "TKT-20260603-0007",
+                        "channel":  "WHATSAPP",
+                        "status":  "RESOLVED",
+                        "priority":  "HIGH",
+                        "category":  "TECHNICAL",
+                        "title":  "Cannot login to PARIVESH portal",
+                        "description":  "Getting 500 error on login page. User is a consultant for EC proposal.",
+                        "proposal_id":  "EC/2026/77001",
+                        "user_type":  "CONSULTANT",
+                        "submitted_by":  "Test User",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-04T02:18:38.2766599+05:30",
+                        "sla_hours":  4,
+                        "created_at":  "2026-06-03T22:18:38.2766599+05:30",
+                        "updated_at":  "2026-06-06T23:54:25.1892692+05:30",
+                        "resolved_at":  "2026-06-06T23:54:25.1837779+05:30",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "WhatsApp reply queued locally; outbound delivery not configured.",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "messages":  [
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "Please try again, we were deploying server",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-06T23:53:42.1743285+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "SYSTEM",
+                                             "sender_id":  "",
+                                             "content":  "Status changed to RESOLVED",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  true,
+                                             "created_at":  "2026-06-06T23:54:25.1892692+05:30"
+                                         }
+                                     ],
+                        "whatsapp_recipient":  "",
+                        "attachments":  [
+
+                                        ]
+                    },
+                    {
+                        "id":  "9bc8a5c2-d69c-457b-9c37-daed574b89d9",
+                        "ticket_number":  "TKT-20260603-0006",
+                        "channel":  "WHATSAPP",
+                        "status":  "OPEN",
+                        "priority":  "CRITICAL",
+                        "category":  "PAYMENT",
+                        "title":  "Duplicate debit for EC proposal payment",
+                        "description":  "Payment debited twice for the same proposal fee. Need immediate refund.",
+                        "proposal_id":  "EC/2026/44321",
+                        "user_type":  "PROJECT_PROPONENT",
+                        "submitted_by":  "",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-04T00:08:39.4487559+05:30",
+                        "sla_hours":  2,
+                        "created_at":  "2026-06-03T22:08:39.4487559+05:30",
+                        "updated_at":  "2026-06-07T00:11:19.7243693+05:30",
+                        "resolved_at":  "",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "WhatsApp reply not sent: The remote server returned an error: (400) Bad Request.",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "messages":  [
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "Dashboard WhatsApp delivery test",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-06T23:57:58.8440365+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "Please check now",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:03:02.1065315+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "Dashboard WhatsApp delivery test",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:03:27.3441906+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "Dashboard WhatsApp delivery test with refreshed token",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:11:18.6993277+05:30"
+                                         }
+                                     ],
+                        "whatsapp_recipient":  "919999999999",
+                        "attachments":  [
+
+                                        ]
+                    },
+                    {
+                        "id":  "40271724-15df-4935-bada-d8b662307318",
+                        "ticket_number":  "TKT-20260603-0005",
+                        "channel":  "API",
+                        "status":  "OPEN",
+                        "priority":  "HIGH",
+                        "category":  "TECHNICAL",
+                        "title":  "Wildlife clearance upload intermittently failing",
+                        "description":  "Upload fails with 502 for files above 5 MB on wildlife module.",
+                        "proposal_id":  "WL/2026/00234",
+                        "user_type":  "CONSULTANT",
+                        "submitted_by":  "",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-04T02:08:39.3959567+05:30",
+                        "sla_hours":  4,
+                        "created_at":  "2026-06-03T22:08:39.3959567+05:30",
+                        "updated_at":  "2026-06-06T23:53:18.5982186+05:30",
+                        "resolved_at":  "",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "whatsapp_recipient":  "",
+                        "messages":  [
+
+                                     ],
+                        "attachments":  [
+
+                                        ]
+                    },
+                    {
+                        "id":  "e41d11b7-5992-4ffa-87fd-ac9bab0d9636",
+                        "ticket_number":  "TKT-20260603-0004",
+                        "channel":  "WHATSAPP",
+                        "status":  "OPEN",
+                        "priority":  "LOW",
+                        "category":  "PROCESS",
+                        "title":  "SEIAA scrutiny stuck for over 40 days",
+                        "description":  "Proposal workflow has not moved from SEIAA scrutiny stage.",
+                        "proposal_id":  "EC/2025/99876",
+                        "user_type":  "PROJECT_PROPONENT",
+                        "submitted_by":  "",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-04T22:08:39.3110063+05:30",
+                        "sla_hours":  24,
+                        "created_at":  "2026-06-03T22:08:39.3110063+05:30",
+                        "updated_at":  "2026-06-06T23:53:18.5992120+05:30",
+                        "resolved_at":  "",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "whatsapp_recipient":  "",
+                        "messages":  [
+
+                                     ],
+                        "attachments":  [
+
+                                        ]
+                    },
+                    {
+                        "id":  "c86ca049-039f-4ec3-98b4-e4620f9fabdb",
+                        "ticket_number":  "TKT-20260603-0003",
+                        "channel":  "EMAIL",
+                        "status":  "OPEN",
+                        "priority":  "HIGH",
+                        "category":  "ACCESS",
+                        "title":  "Consultant cannot access CRZ module",
+                        "description":  "Consultant mapped to project but CRZ module not visible.",
+                        "proposal_id":  "",
+                        "user_type":  "CONSULTANT",
+                        "submitted_by":  "",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-04T02:08:39.2469089+05:30",
+                        "sla_hours":  4,
+                        "created_at":  "2026-06-03T22:08:39.2469089+05:30",
+                        "updated_at":  "2026-06-06T23:53:18.6002124+05:30",
+                        "resolved_at":  "",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "whatsapp_recipient":  "",
+                        "messages":  [
+
+                                     ],
+                        "attachments":  [
+
+                                        ]
+                    },
+                    {
+                        "id":  "30169112-9305-4f72-b035-49ecc071f2ec",
+                        "ticket_number":  "TKT-20260603-0002",
+                        "channel":  "HELPDESK",
+                        "status":  "OPEN",
+                        "priority":  "HIGH",
+                        "category":  "PAYMENT",
+                        "title":  "Payment done but receipt not generated FC/2026/54321",
+                        "description":  "Paid INR 5000 fee but portal still shows payment pending.",
+                        "proposal_id":  "FC/2026/54321",
+                        "user_type":  "PROJECT_PROPONENT",
+                        "submitted_by":  "",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-04T02:08:39.1648116+05:30",
+                        "sla_hours":  4,
+                        "created_at":  "2026-06-03T22:08:39.1648116+05:30",
+                        "updated_at":  "2026-06-06T23:53:18.6022169+05:30",
+                        "resolved_at":  "",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "whatsapp_recipient":  "",
+                        "messages":  [
+
+                                     ],
+                        "attachments":  [
+
+                                        ]
+                    },
+                    {
+                        "id":  "55a5f749-3961-49d9-88fb-406e03de73bb",
+                        "ticket_number":  "TKT-20260603-0001",
+                        "channel":  "WHATSAPP",
+                        "status":  "OPEN",
+                        "priority":  "HIGH",
+                        "category":  "TECHNICAL",
+                        "title":  "Unable to submit Form-1 for EC/2026/12345",
+                        "description":  "Seeing ERR-5042 during upload. File is 15 MB PDF.",
+                        "proposal_id":  "EC/2026/12345",
+                        "user_type":  "PROJECT_PROPONENT",
+                        "submitted_by":  "",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-04T02:08:38.9917888+05:30",
+                        "sla_hours":  4,
+                        "created_at":  "2026-06-03T22:08:38.9958158+05:30",
+                        "updated_at":  "2026-06-06T23:53:18.6032163+05:30",
+                        "resolved_at":  "",
+                        "rca":  "",
+                        "resolution":  "",
+                        "notes":  "",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "messages":  [
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "",
+                                             "content":  "Test reply from dashboard",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-06T23:30:25.6596102+05:30"
+                                         }
+                                     ],
+                        "whatsapp_recipient":  "",
+                        "attachments":  [
+
+                                        ]
+                    },
+                    {
+                        "id":  "6f741f64-fc5e-4ad1-8c8d-3fc084569e9a",
+                        "ticket_number":  "TKT-20260607-0009",
+                        "channel":  "WHATSAPP",
+                        "status":  "RESOLVED",
+                        "priority":  "MEDIUM",
+                        "category":  "TECHNICAL",
+                        "title":  "WhatsApp reply flow validation",
+                        "description":  "test from dashboard automation",
+                        "proposal_id":  "EC/TEST/001",
+                        "user_type":  "PROJECT_PROPONENT",
+                        "submitted_by":  "919812345678",
+                        "whatsapp_recipient":  "919812345678",
+                        "resolution_mode":  "AI",
+                        "confidence_score":  0,
+                        "sla_due_at":  "2026-06-07T08:41:44.1212456+05:30",
+                        "sla_hours":  8,
+                        "created_at":  "2026-06-07T00:41:44.1282458+05:30",
+                        "updated_at":  "2026-06-07T00:41:44.4156784+05:30",
+                        "resolved_at":  "2026-06-07T00:41:44.4146786+05:30",
+                        "notes":  "",
+                        "metadata":  {
+                                         "selected_model":  "gemini-2.0-flash"
+                                     },
+                        "messages":  [
+                                         {
+                                             "sender_type":  "USER",
+                                             "sender_id":  "919812345678",
+                                             "content":  "test from dashboard automation",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:41:44.1292459+05:30"
+                                         },
+                                         {
+                                             "sender_type":  "AGENT",
+                                             "sender_id":  "dashboard",
+                                             "content":  "Automated validation reply",
+                                             "content_type":  "TEXT",
+                                             "attachments":  [
+
+                                                             ],
+                                             "is_internal":  false,
+                                             "created_at":  "2026-06-07T00:41:44.2674992+05:30"
+                                         }
+                                     ],
+                        "attachments":  [
+
+                                        ]
+                    }
+                ],
+    "seq":  9,
+    "settings":  {
+                     "selected_model":  "gemini-2.0-flash",
+                     "agent_health":  {
+                                          "up":  false,
+                                          "status_code":  0,
+                                          "latency_ms":  4011.52,
+                                          "checked_at":  "2026-06-09T12:14:09.5272792+05:30",
+                                          "error":  "The operation has timed out."
+                                      }
+                 }
+}

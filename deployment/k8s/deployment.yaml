@@ -1,0 +1,507 @@
+# PARIVESH AI Support Platform — Kubernetes Deployment Architecture
+# Complete K8s manifests for production deployment
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# NAMESPACES
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: parivesh-java
+  labels:
+    app.kubernetes.io/part-of: parivesh-support-platform
+    istio-injection: enabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: parivesh-ai
+  labels:
+    app.kubernetes.io/part-of: parivesh-support-platform
+    istio-injection: enabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: parivesh-data
+  labels:
+    app.kubernetes.io/part-of: parivesh-support-platform
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# CONFIGMAPS — Shared Configuration
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: common-config
+  namespace: parivesh-java
+data:
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-cluster.parivesh-data.svc.cluster.local:9092"
+  POSTGRES_HOST: "postgresql-primary.parivesh-data.svc.cluster.local"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "parivesh_support"
+  REDIS_HOST: "redis-cluster.parivesh-data.svc.cluster.local"
+  REDIS_PORT: "6379"
+  LOG_LEVEL: "INFO"
+  SPRING_PROFILES_ACTIVE: "production"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: common-config
+  namespace: parivesh-ai
+data:
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-cluster.parivesh-data.svc.cluster.local:9092"
+  POSTGRES_HOST: "postgresql-primary.parivesh-data.svc.cluster.local"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "parivesh_support"
+  REDIS_HOST: "redis-cluster.parivesh-data.svc.cluster.local"
+  LOG_LEVEL: "INFO"
+  PARIVESH_INTEGRATION_URL: "http://parivesh-integration.parivesh-java.svc.cluster.local:8085"
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# API GATEWAY — Spring Cloud Gateway
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: parivesh-java
+  labels:
+    app: api-gateway
+    version: v1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+        version: v1
+    spec:
+      containers:
+        - name: api-gateway
+          image: parivesh/api-gateway:1.0.0
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: common-config
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: password
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jwt-secret
+                  key: secret
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: parivesh-java
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api-gateway-hpa
+  namespace: parivesh-java
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api-gateway
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# AI ORCHESTRATOR — Python FastAPI + LangGraph
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-orchestrator
+  namespace: parivesh-ai
+  labels:
+    app: ai-orchestrator
+    version: v1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ai-orchestrator
+  template:
+    metadata:
+      labels:
+        app: ai-orchestrator
+        version: v1
+    spec:
+      containers:
+        - name: ai-orchestrator
+          image: parivesh/ai-orchestrator:1.0.0
+          ports:
+            - containerPort: 8100
+          envFrom:
+            - configMapRef:
+                name: common-config
+          env:
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gemini-credentials
+                  key: api_key
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: password
+            - name: INTERNAL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: internal-api-keys
+                  key: ai-orchestrator-key
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "1Gi"
+            limits:
+              cpu: "4000m"
+              memory: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8100
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8100
+            initialDelaySeconds: 30
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-orchestrator
+  namespace: parivesh-ai
+spec:
+  selector:
+    app: ai-orchestrator
+  ports:
+    - port: 8100
+      targetPort: 8100
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ai-orchestrator-hpa
+  namespace: parivesh-ai
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ai-orchestrator
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# RAG SERVICE — Python FastAPI + PGVector
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-service
+  namespace: parivesh-ai
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: rag-service
+  template:
+    metadata:
+      labels:
+        app: rag-service
+    spec:
+      containers:
+        - name: rag-service
+          image: parivesh/rag-service:1.0.0
+          ports:
+            - containerPort: 8101
+          envFrom:
+            - configMapRef:
+                name: common-config
+          env:
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gemini-credentials
+                  key: api_key
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: password
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "2Gi"
+            limits:
+              cpu: "4000m"
+              memory: "8Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8101
+            initialDelaySeconds: 15
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-service
+  namespace: parivesh-ai
+spec:
+  selector:
+    app: rag-service
+  ports:
+    - port: 8101
+      targetPort: 8101
+  type: ClusterIP
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# POSTGRESQL STATEFULSET (with PGVector)
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgresql-primary
+  namespace: parivesh-data
+spec:
+  serviceName: postgresql-primary
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgresql
+      role: primary
+  template:
+    metadata:
+      labels:
+        app: postgresql
+        role: primary
+    spec:
+      containers:
+        - name: postgresql
+          image: pgvector/pgvector:pg16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: parivesh_support
+            - name: POSTGRES_USER
+              value: parivesh
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              cpu: "2000m"
+              memory: "4Gi"
+            limits:
+              cpu: "8000m"
+              memory: "16Gi"
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "parivesh"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: "ssd-storage"
+        resources:
+          requests:
+            storage: 500Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgresql-primary
+  namespace: parivesh-data
+spec:
+  selector:
+    app: postgresql
+    role: primary
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# INGRESS — External access
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: parivesh-support-ingress
+  namespace: parivesh-java
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/rate-limit-connections: "50"
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - support.parivesh.gov.in
+      secretName: parivesh-support-tls
+  rules:
+    - host: support.parivesh.gov.in
+      http:
+        paths:
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 8080
+          - path: /webhook/whatsapp
+            pathType: Exact
+            backend:
+              service:
+                name: whatsapp-adapter
+                port:
+                  number: 8081
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# NETWORK POLICIES — Zero-trust networking
+# ─────────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-services-isolation
+  namespace: parivesh-ai
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only allow traffic from java services namespace
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: parivesh-java
+  egress:
+    # Allow to data namespace (PostgreSQL, Kafka, Redis)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: parivesh-data
+    # Allow to java namespace (parivesh-integration API)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: parivesh-java
+    # Allow external HTTPS (Gemini API)
+    - ports:
+        - port: 443
+          protocol: TCP
+
+---
+# ─────────────────────────────────────────────────────────────────────
+# SEALED SECRETS (production secret references — sealed with kubeseal)
+# ─────────────────────────────────────────────────────────────────────
+# NOTE: In production, use Sealed Secrets or HashiCorp Vault.
+# These are placeholder references only.
+
+# Required secrets:
+# - postgres-credentials    (password)
+# - gemini-credentials      (api_key)
+# - jwt-secret              (secret)
+# - internal-api-keys       (ai-orchestrator-key, tool-service-key)
+# - whatsapp-credentials    (webhook_verify_token, app_secret, access_token)
+# - kafka-credentials       (username, password)
+
+# Create with:
+# kubectl create secret generic postgres-credentials \
+#   --from-literal=password='<password>' \
+#   --namespace=parivesh-java
+#
+# Then seal with kubeseal for GitOps:
+# kubeseal --format yaml < secret.yaml > sealed-secret.yaml

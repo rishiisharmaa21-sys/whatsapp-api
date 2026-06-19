@@ -1,0 +1,46 @@
+{
+  "services": [
+    {
+      "name": "poc-ai-agent-fastapi",
+      "url": "http://localhost:18100/health",
+      "method": "GET",
+      "expected_status": 200,
+      "timeout_seconds": 4
+    },
+    {
+      "name": "poc-spring-support-api",
+      "url": "http://localhost:18084/actuator/health",
+      "method": "GET",
+      "expected_status": 200,
+      "timeout_seconds": 4
+    },
+    {
+      "name": "ai-orchestrator",
+      "url": "http://localhost:18110/health",
+      "method": "GET",
+      "expected_status": 200,
+      "timeout_seconds": 4
+    },
+    {
+      "name": "rag-service",
+      "url": "http://localhost:18111/health",
+      "method": "GET",
+      "expected_status": 200,
+      "timeout_seconds": 4
+    },
+    {
+      "name": "tool-service",
+      "url": "http://localhost:18112/health",
+      "method": "GET",
+      "expected_status": 200,
+      "timeout_seconds": 4
+    },
+    {
+      "name": "knowledge-ingestion",
+      "url": "http://localhost:18113/health",
+      "method": "GET",
+      "expected_status": 200,
+      "timeout_seconds": 4
+    }
+  ]
+}
